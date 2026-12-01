@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SoundScope — Explainable Music Discovery</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --panel: #121826;
+      --panel-2: #192234;
+      --border: #263248;
+      --text: #e6edf7;
+      --muted: #93a4bf;
+      --accent: #6366f1;
+      --accent-soft: rgba(99, 102, 241, 0.16);
+      --ok: #10b981;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      background: var(--panel);
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand h1 { margin: 0; font-size: 1.25rem; letter-spacing: 0.2px; }
+    .brand p { margin: 2px 0 0; font-size: 0.85rem; color: var(--muted); }
+    .pills { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pill {
+      font-size: 0.78rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--muted);
+    }
+    .pill.ok { color: var(--ok); border-color: rgba(16,185,129,0.35); }
+    .pill.warn { color: var(--warn); border-color: rgba(245,158,11,0.35); }
+    .pill.bad { color: var(--bad); border-color: rgba(239,68,68,0.35); }
+    nav.tabs {
+      display: flex;
+      gap: 8px;
+      padding: 12px 24px 0;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel);
+    }
+    .tab {
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: var(--muted);
+      padding: 8px 14px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 500;
+    }
+    .tab.active { color: var(--text); border-bottom-color: var(--accent); }
+    main { max-width: 1280px; margin: 0 auto; padding: 20px 24px; }
+    .hidden { display: none !important; }
+    .grid {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 920px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .card h2 { margin: 0 0 12px; font-size: 1rem; }
+    .filters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    .filters .full { grid-column: 1 / -1; }
+    input, select {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 0.86rem;
+    }
+    .track-list {
+      max-height: 540px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .track-item {
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+    .track-item:hover { border-color: var(--accent); }
+    .track-item.selected { border-color: var(--accent); background: var(--accent-soft); }
+    .track-title { font-weight: 600; font-size: 0.92rem; }
+    .track-meta { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+    .badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .badge {
+      font-size: 0.72rem;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: rgba(255,255,255,0.06);
+      color: var(--muted);
+    }
+    .badge.incomplete { color: var(--warn); background: rgba(245,158,11,0.14); }
+    .badge.like { color: var(--ok); background: rgba(16,185,129,0.15); }
+    .badge.dislike, .badge.hide { color: var(--bad); background: rgba(239,68,68,0.15); }
+    .seed-box {
+      padding: 14px;
+      border-radius: 8px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+    .stat-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 8px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .rec-card {
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      border-radius: 8px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .rec-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .score-pill {
+      font-weight: 700;
+      font-size: 0.85rem;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: #a5b4fc;
+    }
+    .why {
+      margin: 10px 0;
+      padding: 8px 10px;
+      border-left: 3px solid var(--accent);
+      background: rgba(99, 102, 241, 0.08);
+      font-size: 0.86rem;
+    }
+    .bars { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-top: 10px; }
+    .bar-item { font-size: 0.76rem; color: var(--muted); }
+    .bar-track { height: 6px; background: var(--bg); border-radius: 999px; overflow: hidden; margin-top: 3px; }
+    .bar-fill { height: 100%; background: var(--ok); }
+    .actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+    button.btn {
+      padding: 5px 11px;
+      font-size: 0.78rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      cursor: pointer;
+    }
+    button.btn:hover { border-color: var(--accent); }
+    button.btn.active-like { border-color: var(--ok); color: var(--ok); }
+    button.btn.active-dislike, button.btn.active-hide { border-color: var(--bad); color: var(--bad); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; margin-top: 12px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
+    .steps-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>SoundScope</h1>
+      <p>Explainable, metadata-driven music discovery &amp; recommendation engine</p>
+    </div>
+    <div class="pills" id="report-pills"></div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="discover">Discover</button>
+    <button class="tab" data-tab="eval">Evaluation</button>
+    <button class="tab" data-tab="how">How It Works</button>
+  </nav>
+
+  <main>
+    <section id="tab-discover" class="grid">
+      <div class="card">
+        <h2>Catalog Search &amp; Filter</h2>
+        <div class="filters">
+          <input class="full" id="f-query" type="text" placeholder="Search title or artist..." />
+          <select class="full" id="f-genre"><option value="">All genres</option></select>
+          <input id="f-min-tempo" type="number" placeholder="Min BPM" />
+          <input id="f-max-tempo" type="number" placeholder="Max BPM" />
+          <input id="f-min-energy" type="number" step="0.05" min="0" max="1" placeholder="Min energy (0-1)" />
+          <input id="f-max-energy" type="number" step="0.05" min="0" max="1" placeholder="Max energy (0-1)" />
+        </div>
+        <div class="track-meta" id="track-count" style="margin-bottom:8px;">Loading catalog...</div>
+        <div class="track-list" id="track-list"></div>
+      </div>
+
+      <div class="card">
+        <h2>Seed Track &amp; Recommendations</h2>
+        <div id="seed-box" class="seed-box">Select a track on the left to inspect similar tracks.</div>
+        <div id="rec-list"></div>
+      </div>
+    </section>
+
+    <section id="tab-eval" class="card hidden">
+      <h2>Offline Evaluation (Precision@5)</h2>
+      <p style="color:var(--muted);font-size:0.88rem;" id="eval-summary">Loading evaluation...</p>
+      <table>
+        <thead>
+          <tr><th>Seed Track</th><th>Precision@k</th><th>Hits</th><th>Top-k Recommended IDs</th></tr>
+        </thead>
+        <tbody id="eval-rows"></tbody>
+      </table>
+      <p style="color:var(--muted);font-size:0.8rem;margin-top:14px;">
+        Note: Evaluation uses the bundled 32-track synthetic fixture and 5 labelled seed clusters.
+        Metadata similarity is a transparent baseline proxy, not a substitute for subjective listening tests.
+      </p>
+    </section>
+
+    <section id="tab-how" class="hidden">
+      <div class="steps-grid">
+        <div class="card">
+          <h2>1. Validate &amp; Normalize</h2>
+          <p style="color:var(--muted);font-size:0.86rem;">
+            CSV/JSON rows are validated with Pydantic. Text is trimmed, tags are lowercased, and
+            missing numeric fields stay <code>None</code>—never silently filled with <code>0.0</code>.
+          </p>
+        </div>
+        <div class="card">
+          <h2>2. Scale Features</h2>
+          <p style="color:var(--muted);font-size:0.86rem;">
+            <code>tempo</code> (BPM) and <code>duration_sec</code> are min-max scaled into <code>[0, 1]</code>
+            across the catalog so they sit on the same scale as <code>energy</code>, <code>valence</code>, and <code>acousticness</code>.
+          </p>
+        </div>
+        <div class="card">
+          <h2>3. Masked Similarity</h2>
+          <p style="color:var(--muted);font-size:0.86rem;">
+            Pairs are scored only across shared non-null features (minimum 2 required) using weighted closeness,
+            blended with Jaccard genre overlap (85% audio / 15% genres).
+          </p>
+        </div>
+        <div class="card">
+          <h2>4. Explain &amp; Filter</h2>
+          <p style="color:var(--muted);font-size:0.86rem;">
+            Every suggestion cites the top matching features with real values and flags any missing fields.
+            <code>hide</code> and <code>dislike</code> feedback persists locally and filters future results.
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let selectedSeedId = null;
+
+    function fmt(val, digits = 2) {
+      return val === null || val === undefined ? "—" : Number(val).toFixed(digits);
+    }
+
+    async function fetchJSON(url, options) {
+      const res = await fetch(url, options);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Request failed");
+      return data;
+    }
+
+    async function loadCatalogMeta() {
+      const data = await fetchJSON("/api/catalog");
+      const r = data.report;
+      document.getElementById("report-pills").innerHTML = `
+        <span class="pill ok">${r.accepted} accepted</span>
+        <span class="pill warn">${r.incomplete} incomplete</span>
+        <span class="pill">${r.duplicates_skipped} duplicates</span>
+        <span class="pill ${r.rejected.length ? 'bad' : ''}">${r.rejected.length} rejected</span>
+      `;
+      const sel = document.getElementById("f-genre");
+      const current = sel.value;
+      sel.innerHTML = `<option value="">All genres</option>` +
+        data.genres.map(g => `<option value="${g}">${g}</option>`).join("");
+      sel.value = current;
+    }
+
+    async function loadTracks() {
+      const params = new URLSearchParams();
+      const fields = {
+        query: "f-query",
+        genre: "f-genre",
+        min_tempo: "f-min-tempo",
+        max_tempo: "f-max-tempo",
+        min_energy: "f-min-energy",
+        max_energy: "f-max-energy",
+      };
+      for (const [key, id] of Object.entries(fields)) {
+        const val = document.getElementById(id).value.trim();
+        if (val) params.set(key, val);
+      }
+      const data = await fetchJSON(`/api/tracks?${params.toString()}`);
+      document.getElementById("track-count").textContent = `${data.tracks.length} track(s) shown`;
+      const list = document.getElementById("track-list");
+      list.innerHTML = "";
+
+      if (!selectedSeedId && data.tracks.length > 0) {
+        const firstRankable = data.tracks.find(t => t.is_rankable);
+        if (firstRankable) selectedSeedId = firstRankable.track_id;
+      }
+
+      for (const t of data.tracks) {
+        const el = document.createElement("div");
+        el.className = "track-item" + (t.track_id === selectedSeedId ? " selected" : "");
+        el.onclick = () => { selectedSeedId = t.track_id; loadTracks(); loadRecommendations(); };
+        el.innerHTML = `
+          <div class="track-title">${t.title}</div>
+          <div class="track-meta">${t.artist} · ${t.track_id}</div>
+          <div class="badges">
+            ${t.genres.map(g => `<span class="badge">${g}</span>`).join("")}
+            ${t.is_complete ? "" : `<span class="badge incomplete">incomplete</span>`}
+            ${t.feedback ? `<span class="badge ${t.feedback}">${t.feedback}</span>` : ""}
+          </div>
+        `;
+        list.appendChild(el);
+      }
+    }
+
+    async function sendFeedback(trackId, status) {
+      await fetchJSON("/api/feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ track_id: trackId, status }),
+      });
+      await loadTracks();
+      await loadRecommendations();
+    }
+
+    async function loadRecommendations() {
+      const seedBox = document.getElementById("seed-box");
+      const recList = document.getElementById("rec-list");
+      if (!selectedSeedId) return;
+
+      try {
+        const data = await fetchJSON(`/api/recommend?seed_id=${encodeURIComponent(selectedSeedId)}&top=5`);
+        const s = data.seed;
+        seedBox.innerHTML = `
+          <div><strong>Seed:</strong> ${s.title} — ${s.artist} <span style="color:var(--muted)">(${s.track_id})</span></div>
+          <div class="stat-row">
+            <span>Tempo: ${fmt(s.tempo, 0)} BPM</span>
+            <span>Energy: ${fmt(s.energy)}</span>
+            <span>Valence: ${fmt(s.valence)}</span>
+            <span>Acousticness: ${fmt(s.acousticness)}</span>
+            <span>Duration: ${fmt(s.duration_sec, 0)}s</span>
+          </div>
+        `;
+
+        if (data.recommendations.length === 0) {
+          recList.innerHTML = `<p style="color:var(--muted)">No eligible recommendations remain (try clearing hidden/disliked feedback).</p>`;
+          return;
+        }
+
+        recList.innerHTML = data.recommendations.map((rec, i) => {
+          const t = rec.track;
+          const b = rec.breakdown;
+          const pct = Math.round(rec.score * 100);
+          const bars = Object.entries(b.feature_closeness).map(([feat, val]) => `
+            <div class="bar-item">
+              <div>${feat}: ${Math.round(val * 100)}%</div>
+              <div class="bar-track"><div class="bar-fill" style="width:${Math.round(val * 100)}%"></div></div>
+            </div>
+          `).join("");
+
+          return `
+            <div class="rec-card">
+              <div class="rec-head">
+                <div>
+                  <strong>${i + 1}. ${t.title}</strong> — ${t.artist}
+                  <div class="track-meta">${t.track_id} · ${t.genres.join(", ") || "no genres"}</div>
+                </div>
+                <span class="score-pill">${pct}% match</span>
+              </div>
+              <div class="why">${rec.explanation}</div>
+              <div class="bars">${bars}</div>
+              <div class="actions">
+                <button class="btn ${rec.feedback === 'like' ? 'active-like' : ''}" onclick="sendFeedback('${t.track_id}', 'like')">Like</button>
+                <button class="btn ${rec.feedback === 'dislike' ? 'active-dislike' : ''}" onclick="sendFeedback('${t.track_id}', 'dislike')">Dislike</button>
+                <button class="btn ${rec.feedback === 'hide' ? 'active-hide' : ''}" onclick="sendFeedback('${t.track_id}', 'hide')">Hide</button>
+                ${rec.feedback ? `<button class="btn" onclick="sendFeedback('${t.track_id}', null)">Clear</button>` : ""}
+              </div>
+            </div>
+          `;
+        }).join("");
+      } catch (err) {
+        recList.innerHTML = `<p style="color:var(--bad)">${err.message}</p>`;
+      }
+    }
+
+    async function loadEval() {
+      try {
+        const data = await fetchJSON("/api/eval?k=5");
+        document.getElementById("eval-summary").innerHTML =
+          `Evaluated <strong>${data.seed_count}</strong> labelled seeds at <strong>k=${data.k}</strong>: ` +
+          `mean precision@${data.k} = <strong>${data.mean_precision_at_k.toFixed(4)}</strong>`;
+        document.getElementById("eval-rows").innerHTML = data.per_seed.map(row => `
+          <tr>
+            <td><code>${row.seed_id}</code></td>
+            <td>${row.precision_at_k.toFixed(4)}</td>
+            <td>${row.hits} / ${row.k}</td>
+            <td><code>${row.recommended_ids.join(", ")}</code></td>
+          </tr>
+        `).join("");
+      } catch (err) {
+        document.getElementById("eval-summary").textContent = err.message;
+      }
+    }
+
+    document.querySelectorAll(".tab").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const target = btn.dataset.tab;
+        ["discover", "eval", "how"].forEach(name => {
+          document.getElementById(`tab-${name}`).classList.toggle("hidden", name !== target);
+        });
+        if (target === "eval") loadEval();
+      };
+    });
+
+    ["f-query", "f-genre", "f-min-tempo", "f-max-tempo", "f-min-energy", "f-max-energy"].forEach(id => {
+      document.getElementById(id).addEventListener("input", loadTracks);
+    });
+
+    (async () => {
+      await loadCatalogMeta();
+      await loadTracks();
+      await loadRecommendations();
+    })();
+  </script>
+</body>
+</html>

@@ -46,6 +46,9 @@ python -m soundscope.cli feedback ss_002 hide
 
 # 5. Evaluate baseline precision@5
 python -m soundscope.cli eval data/sample_catalog.csv data/eval_ground_truth.json --k 5
+
+# 6. Launch the interactive web UI (http://127.0.0.1:8000)
+python -m soundscope.cli serve data/sample_catalog.csv
 ```
 
 ## Baseline Evaluation & Limitations

@@ -12,8 +12,10 @@ from soundscope.evaluate import evaluate_catalog, load_ground_truth
 from soundscope.feedback import FeedbackStore
 from soundscope.ingest import load_catalog
 from soundscope.similarity import recommend_similar
+from soundscope.web import run_server
 
 DEFAULT_FEEDBACK_PATH = Path("data/feedback.json")
+DEFAULT_GROUND_TRUTH_PATH = Path("data/eval_ground_truth.json")
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -73,6 +75,27 @@ def _build_parser() -> argparse.ArgumentParser:
     p_eval.add_argument("catalog", help="Path to CSV or JSON catalog file.")
     p_eval.add_argument("ground_truth", help="Path to ground-truth JSON file.")
     p_eval.add_argument("--k", type=int, default=5, help="Cutoff k for precision@k (default: 5).")
+
+    # serve
+    p_serve = subparsers.add_parser("serve", help="Launch the local SoundScope web UI.")
+    p_serve.add_argument(
+        "catalog",
+        nargs="?",
+        default="data/sample_catalog.csv",
+        help="Path to CSV or JSON catalog file (default: data/sample_catalog.csv).",
+    )
+    p_serve.add_argument("--host", default="127.0.0.1", help="Bind host (default: 127.0.0.1).")
+    p_serve.add_argument("--port", type=int, default=8000, help="Bind port (default: 8000).")
+    p_serve.add_argument(
+        "--feedback-file",
+        default=str(DEFAULT_FEEDBACK_PATH),
+        help="Path to feedback JSON file.",
+    )
+    p_serve.add_argument(
+        "--ground-truth",
+        default=str(DEFAULT_GROUND_TRUTH_PATH),
+        help="Optional ground-truth JSON for the Evaluation tab.",
+    )
 
     return parser
 
@@ -157,6 +180,16 @@ def main(argv: Sequence[str] | None = None) -> int:
                 f"  {item.seed_id}: precision@{item.k}={item.precision_at_k:.4f} "
                 f"({item.hits}/{item.k}) -> {item.recommended_ids}"
             )
+        return 0
+
+    if args.command == "serve":
+        run_server(
+            catalog_path=args.catalog,
+            feedback_path=args.feedback_file,
+            ground_truth_path=args.ground_truth,
+            host=args.host,
+            port=args.port,
+        )
         return 0
 
     return 1
