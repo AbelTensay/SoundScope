@@ -17,6 +17,9 @@ dev = [
     "pytest>=8.0",
 ]
 
+[project.scripts]
+soundscope = "soundscope.cli:main"
+
 [tool.setuptools.packages.find]
 where = ["src"]
 
