@@ -1,0 +1,33 @@
+track_id,title,artist,genres,tempo,energy,valence,acousticness,duration_sec
+ss_001,Neon Horizon,Kairo Pulse,synthwave; electronic,120.0,0.84,0.62,0.05,214.0
+ss_002,Midnight Expressway,Kairo Pulse,synthwave; retrowave,118.0,0.81,0.58,0.07,228.0
+ss_003,Chrome Skyline,Vespera,synthwave; electronic,124.0,0.87,0.66,0.04,202.0
+ss_004,Laser Arcade,Pixel Drift,electronic; synthwave,126.0,0.89,0.72,0.03,195.0
+ss_005,Starlight Grid,Vespera,retrowave; synthpop,116.0,0.77,0.55,0.09,236.0
+ss_006,Analog Sunset,Glass Arcade,synthwave; chillwave,112.0,0.72,0.52,0.12,244.0
+ss_007,Turbo Mirage,Pixel Drift,synthwave; electronic,128.0,0.90,0.60,0.04,188.0
+ss_008,Pine Needle Waltz,Rowan Reed,acoustic; folk,78.0,0.24,0.48,0.91,205.0
+ss_009,Cedar Porch,Rowan Reed,folk; indie folk,82.0,0.28,0.54,0.88,192.0
+ss_010,Lantern Creek,Clara Finch,acoustic; singer-songwriter,74.0,0.21,0.42,0.94,221.0
+ss_011,Autumn Flannel,Milo Thorne,indie folk; acoustic,88.0,0.33,0.61,0.85,184.0
+ss_012,Paper Boat,Clara Finch,folk; acoustic,76.0,0.25,0.45,0.92,210.0
+ss_013,Meadowlark,Milo Thorne,indie folk; folk,92.0,0.36,0.65,0.81,176.0
+ss_014,Wooden Bridge,Alder & Oak,acoustic; folk,80.0,,0.50,0.89,198.0
+ss_015,Rainy Windowpane,Soft Static,lo-fi; chillhop,72.0,0.30,0.38,0.58,152.0
+ss_016,Coffee Steam,Soft Static,lo-fi; ambient,76.0,0.34,0.44,0.52,164.0
+ss_017,Late Library,Nori Beats,lo-fi; instrumental,70.0,0.27,0.35,0.64,148.0
+ss_018,Velvet Notebook,Nori Beats,chillhop; lo-fi,80.0,0.38,0.49,0.48,170.0
+ss_019,Subway Drizzle,Paper Tape,ambient; lo-fi,68.0,0.24,0.31,0.68,185.0
+ss_020,Desk Lamp Glow,Paper Tape,lo-fi; chillhop,74.0,0.32,,0.55,158.0
+ss_021,Confetti Rush,Sienna Sky,pop; dance pop,122.0,0.86,0.88,0.06,182.0
+ss_022,Lemonade Stand,Sienna Sky,pop; indie pop,118.0,0.80,0.84,0.11,190.0
+ss_023,Roller Rink,Juno Bright,dance pop; disco pop,124.0,0.89,0.91,0.05,175.0
+ss_024,Sunroof Anthem,Juno Bright,pop; dance pop,126.0,0.91,0.87,0.04,168.0
+ss_025,Golden Sneakers,Toby Vale,indie pop; pop,116.0,0.78,0.79,0.14,201.0
+ss_026,Fizz & Spark,Toby Vale,dance pop; pop,128.0,0.85,0.82,0.08,179.0
+ss_027,Concrete Echo,Grey Signal,post-punk; rock,138.0,0.82,0.24,0.08,212.0
+ss_028,Iron Rain,Grey Signal,post-punk; darkwave,142.0,0.85,0.21,0.06,225.0
+ss_029,Static Alley,Blackout Choir,rock; post-punk,134.0,0.76,0.29,0.12,199.0
+ss_030,rust & Wire,Blackout Choir,alternative rock; post-punk,146.0,0.88,0.19,0.05,218.0
+ss_031,Night Shift,Cinder Line,post-punk; indie rock,136.0,0.79,0.32,0.15,204.0
+ss_032,Cold Asphalt,Cinder Line,darkwave; rock,148.0,0.84,0.22,0.07,230.0
