@@ -158,3 +158,25 @@ class ValidationReport(BaseModel):
     incomplete: int = 0
     duplicates_skipped: int = 0
     rejected: list[RowError] = Field(default_factory=list)
+
+
+class SimilarityBreakdown(BaseModel):
+    """Transparent per-feature similarity breakdown between seed and candidate."""
+
+    total_score: float
+    numeric_score: float
+    genre_score: float | None = None
+    shared_features: list[str]
+    missing_on_seed: list[str] = Field(default_factory=list)
+    missing_on_candidate: list[str] = Field(default_factory=list)
+    feature_closeness: dict[str, float]
+    shared_genres: list[str] = Field(default_factory=list)
+
+
+class Recommendation(BaseModel):
+    """A ranked track recommendation with score, breakdown, and explanation."""
+
+    track: Track
+    score: float
+    breakdown: SimilarityBreakdown
+    explanation: str
