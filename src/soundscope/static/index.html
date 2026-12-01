@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SoundScope — Explainable Music Discovery</title>
+  <title>SoundScope — Find Similar Music &amp; Understand Why</title>
   <style>
     :root {
       --bg: #0b0f19;
@@ -24,7 +24,7 @@
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.45;
+      line-height: 1.5;
     }
     header {
       border-bottom: 1px solid var(--border);
@@ -36,8 +36,8 @@
       justify-content: space-between;
       gap: 12px;
     }
-    .brand h1 { margin: 0; font-size: 1.25rem; letter-spacing: 0.2px; }
-    .brand p { margin: 2px 0 0; font-size: 0.85rem; color: var(--muted); }
+    .brand h1 { margin: 0; font-size: 1.25rem; }
+    .brand p { margin: 2px 0 0; font-size: 0.86rem; color: var(--muted); }
     .pills { display: flex; flex-wrap: wrap; gap: 8px; }
     .pill {
       font-size: 0.78rem;
@@ -53,7 +53,7 @@
     nav.tabs {
       display: flex;
       gap: 8px;
-      padding: 12px 24px 0;
+      padding: 10px 24px 0;
       border-bottom: 1px solid var(--border);
       background: var(--panel);
     }
@@ -68,8 +68,60 @@
       font-weight: 500;
     }
     .tab.active { color: var(--text); border-bottom-color: var(--accent); }
-    main { max-width: 1280px; margin: 0 auto; padding: 20px 24px; }
+    main { max-width: 1280px; margin: 0 auto; padding: 18px 24px; }
     .hidden { display: none !important; }
+    .intro-banner {
+      background: linear-gradient(135deg, rgba(99,102,241,0.14), rgba(16,185,129,0.08));
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 18px;
+      margin-bottom: 16px;
+    }
+    .intro-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .intro-steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .intro-step strong { color: var(--text); display: block; margin-bottom: 2px; }
+    .upload-bar {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .upload-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .btn, a.btn {
+      display: inline-block;
+      text-decoration: none;
+      padding: 7px 12px;
+      font-size: 0.82rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+    .btn:hover { border-color: var(--accent); }
+    .btn.active-like { border-color: var(--ok); color: var(--ok); }
+    .btn.active-dislike, .btn.active-hide { border-color: var(--bad); color: var(--bad); }
+    .upload-status { width: 100%; font-size: 0.84rem; color: var(--muted); margin-top: 4px; }
     .grid {
       display: grid;
       grid-template-columns: 380px 1fr;
@@ -83,8 +135,9 @@
       border-radius: 10px;
       padding: 16px;
     }
-    .card h2 { margin: 0 0 12px; font-size: 1rem; }
-    .filters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    .card h2 { margin: 0 0 10px; font-size: 1rem; }
+    .helper { font-size: 0.82rem; color: var(--muted); margin: 0 0 12px; }
+    .filters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
     .filters .full { grid-column: 1 / -1; }
     input, select {
       width: 100%;
@@ -96,7 +149,7 @@
       font-size: 0.86rem;
     }
     .track-list {
-      max-height: 540px;
+      max-height: 520px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
@@ -108,7 +161,6 @@
       border: 1px solid var(--border);
       background: var(--panel-2);
       cursor: pointer;
-      transition: border-color 0.15s;
     }
     .track-item:hover { border-color: var(--accent); }
     .track-item.selected { border-color: var(--accent); background: var(--accent-soft); }
@@ -132,14 +184,7 @@
       border: 1px solid var(--border);
       margin-bottom: 16px;
     }
-    .stat-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      margin-top: 8px;
-      font-size: 0.82rem;
-      color: var(--muted);
-    }
+    .stat-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; font-size: 0.82rem; color: var(--muted); }
     .rec-card {
       border: 1px solid var(--border);
       background: var(--panel-2);
@@ -147,16 +192,10 @@
       padding: 14px;
       margin-bottom: 12px;
     }
-    .rec-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
+    .rec-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
     .score-pill {
       font-weight: 700;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       padding: 3px 10px;
       border-radius: 999px;
       background: var(--accent-soft);
@@ -164,28 +203,18 @@
     }
     .why {
       margin: 10px 0;
-      padding: 8px 10px;
+      padding: 9px 11px;
       border-left: 3px solid var(--accent);
       background: rgba(99, 102, 241, 0.08);
-      font-size: 0.86rem;
+      font-size: 0.88rem;
     }
-    .bars { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-top: 10px; }
+    .bars { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; margin-top: 10px; }
     .bar-item { font-size: 0.76rem; color: var(--muted); }
     .bar-track { height: 6px; background: var(--bg); border-radius: 999px; overflow: hidden; margin-top: 3px; }
     .bar-fill { height: 100%; background: var(--ok); }
     .actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
-    button.btn {
-      padding: 5px 11px;
-      font-size: 0.78rem;
-      border-radius: 6px;
-      border: 1px solid var(--border);
-      background: var(--panel);
-      color: var(--text);
-      cursor: pointer;
-    }
-    button.btn:hover { border-color: var(--accent); }
-    button.btn.active-like { border-color: var(--ok); color: var(--ok); }
-    button.btn.active-dislike, button.btn.active-hide { border-color: var(--bad); color: var(--bad); }
+    details.guide { margin-top: 8px; font-size: 0.82rem; color: var(--muted); width: 100%; }
+    details.guide summary { cursor: pointer; color: var(--text); }
     table { width: 100%; border-collapse: collapse; font-size: 0.86rem; margin-top: 12px; }
     th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
     th { color: var(--muted); font-weight: 600; }
@@ -196,83 +225,135 @@
   <header>
     <div class="brand">
       <h1>SoundScope</h1>
-      <p>Explainable, metadata-driven music discovery &amp; recommendation engine</p>
+      <p>Pick a song you like, discover similar tracks, and see the exact reasons why they match</p>
     </div>
     <div class="pills" id="report-pills"></div>
   </header>
 
   <nav class="tabs">
-    <button class="tab active" data-tab="discover">Discover</button>
-    <button class="tab" data-tab="eval">Evaluation</button>
-    <button class="tab" data-tab="how">How It Works</button>
+    <button class="tab active" data-tab="discover">Discover Music</button>
+    <button class="tab" data-tab="eval">Accuracy Check</button>
+    <button class="tab" data-tab="how">How It Works (Simple Guide)</button>
   </nav>
 
   <main>
-    <section id="tab-discover" class="grid">
-      <div class="card">
-        <h2>Catalog Search &amp; Filter</h2>
-        <div class="filters">
-          <input class="full" id="f-query" type="text" placeholder="Search title or artist..." />
-          <select class="full" id="f-genre"><option value="">All genres</option></select>
-          <input id="f-min-tempo" type="number" placeholder="Min BPM" />
-          <input id="f-max-tempo" type="number" placeholder="Max BPM" />
-          <input id="f-min-energy" type="number" step="0.05" min="0" max="1" placeholder="Min energy (0-1)" />
-          <input id="f-max-energy" type="number" step="0.05" min="0" max="1" placeholder="Max energy (0-1)" />
+    <section id="tab-discover">
+      <div class="intro-banner" id="intro-banner">
+        <div class="intro-top">
+          <strong>Welcome to SoundScope — How to use this app in 3 simple steps</strong>
+          <button class="btn" onclick="document.getElementById('intro-banner').classList.add('hidden')">Hide guide</button>
         </div>
-        <div class="track-meta" id="track-count" style="margin-bottom:8px;">Loading catalog...</div>
-        <div class="track-list" id="track-list"></div>
+        <div class="intro-steps">
+          <div class="intro-step">
+            <strong>1. Start with songs</strong>
+            Use the built-in sample songs below, or download the CSV template and upload your own music list.
+          </div>
+          <div class="intro-step">
+            <strong>2. Click any song</strong>
+            Select a song on the left as your starting point (your "seed track").
+          </div>
+          <div class="intro-step">
+            <strong>3. See matches &amp; reasons</strong>
+            SoundScope shows the 5 closest songs, explains what they have in common, and lets you Like, Dislike, or Hide results.
+          </div>
+        </div>
       </div>
 
-      <div class="card">
-        <h2>Seed Track &amp; Recommendations</h2>
-        <div id="seed-box" class="seed-box">Select a track on the left to inspect similar tracks.</div>
-        <div id="rec-list"></div>
+      <div class="upload-bar">
+        <div>
+          <strong>Your Music Catalog:</strong>
+          <span id="catalog-name" style="color:var(--muted);font-size:0.86rem;">Loading...</span>
+        </div>
+        <div class="upload-actions">
+          <a class="btn" href="/api/template.csv" download="soundscope_template.csv">Download CSV Template</a>
+          <label class="btn primary" for="csv-upload">Upload Your CSV / JSON</label>
+          <input id="csv-upload" type="file" accept=".csv,.json" class="hidden" />
+          <button class="btn" id="reset-catalog">Use Sample Catalog</button>
+        </div>
+        <div class="upload-status" id="upload-status"></div>
+        <details class="guide">
+          <summary>What do the CSV columns mean? (Click to read)</summary>
+          <p style="margin:6px 0 0;">
+            <strong>Required:</strong> <code>title</code> (song name) and <code>artist</code>.<br />
+            <strong>Optional (leave blank if unknown):</strong>
+            <code>genres</code> (e.g. <code>pop; indie</code>),
+            <code>tempo</code> (speed in BPM, 20–300),
+            <code>energy</code> (0 = calm, 1 = intense),
+            <code>valence</code> (0 = sad/dark, 1 = happy/bright),
+            <code>acousticness</code> (0 = electronic, 1 = acoustic),
+            <code>duration_sec</code> (song length in seconds, 10–3600).
+          </p>
+        </details>
+      </div>
+
+      <div class="grid">
+        <div class="card">
+          <h2>1. Choose a Song</h2>
+          <p class="helper">Filter the list or click any song to find similar tracks.</p>
+          <div class="filters">
+            <input class="full" id="f-query" type="text" placeholder="Search by song title or artist..." />
+            <select class="full" id="f-genre"><option value="">All genres</option></select>
+            <input id="f-min-tempo" type="number" placeholder="Min speed (BPM)" />
+            <input id="f-max-tempo" type="number" placeholder="Max speed (BPM)" />
+            <input id="f-min-energy" type="number" step="0.05" min="0" max="1" placeholder="Min energy (0–1)" />
+            <input id="f-max-energy" type="number" step="0.05" min="0" max="1" placeholder="Max energy (0–1)" />
+          </div>
+          <div class="track-meta" id="track-count" style="margin-bottom:8px;">Loading catalog...</div>
+          <div class="track-list" id="track-list"></div>
+        </div>
+
+        <div class="card">
+          <h2>2. Similar Songs &amp; Why They Match</h2>
+          <p class="helper">Each match shows how close the songs are and which traits they share.</p>
+          <div id="seed-box" class="seed-box">Click any song on the left to see recommendations.</div>
+          <div id="rec-list"></div>
+        </div>
       </div>
     </section>
 
     <section id="tab-eval" class="card hidden">
-      <h2>Offline Evaluation (Precision@5)</h2>
+      <h2>Accuracy Check (Sample Catalog)</h2>
       <p style="color:var(--muted);font-size:0.88rem;" id="eval-summary">Loading evaluation...</p>
       <table>
         <thead>
-          <tr><th>Seed Track</th><th>Precision@k</th><th>Hits</th><th>Top-k Recommended IDs</th></tr>
+          <tr><th>Test Song</th><th>Accuracy (Precision@k)</th><th>Relevant Hits</th><th>Recommended Songs</th></tr>
         </thead>
         <tbody id="eval-rows"></tbody>
       </table>
       <p style="color:var(--muted);font-size:0.8rem;margin-top:14px;">
-        Note: Evaluation uses the bundled 32-track synthetic fixture and 5 labelled seed clusters.
-        Metadata similarity is a transparent baseline proxy, not a substitute for subjective listening tests.
+        This check tests whether songs from the built-in sample catalog match other songs in the same style group.
+        Real-world music taste is subjective, so treat this as a basic sanity check rather than a universal score.
       </p>
     </section>
 
     <section id="tab-how" class="hidden">
       <div class="steps-grid">
         <div class="card">
-          <h2>1. Validate &amp; Normalize</h2>
+          <h2>1. Check Your Song List</h2>
           <p style="color:var(--muted);font-size:0.86rem;">
-            CSV/JSON rows are validated with Pydantic. Text is trimmed, tags are lowercased, and
-            missing numeric fields stay <code>None</code>—never silently filled with <code>0.0</code>.
+            When you upload a CSV or JSON file, SoundScope checks for missing titles, typos in numbers,
+            and duplicate songs. If a song is missing a mood or speed number, we leave it blank instead of guessing.
           </p>
         </div>
         <div class="card">
-          <h2>2. Scale Features</h2>
+          <h2>2. Put Traits on the Same Scale</h2>
           <p style="color:var(--muted);font-size:0.86rem;">
-            <code>tempo</code> (BPM) and <code>duration_sec</code> are min-max scaled into <code>[0, 1]</code>
-            across the catalog so they sit on the same scale as <code>energy</code>, <code>valence</code>, and <code>acousticness</code>.
+            Song speed (BPM) and song length (seconds) use much bigger numbers than energy (0 to 1).
+            SoundScope scales everything into a fair 0–1 range so one number doesn't overpower the rest.
           </p>
         </div>
         <div class="card">
-          <h2>3. Masked Similarity</h2>
+          <h2>3. Compare What Both Songs Have</h2>
           <p style="color:var(--muted);font-size:0.86rem;">
-            Pairs are scored only across shared non-null features (minimum 2 required) using weighted closeness,
-            blended with Jaccard genre overlap (85% audio / 15% genres).
+            For every pair of songs, we compare their shared audio traits (speed, energy, mood, acousticness, length)
+            along with shared genre tags, then rank the closest matches at the top.
           </p>
         </div>
         <div class="card">
-          <h2>4. Explain &amp; Filter</h2>
+          <h2>4. Explain &amp; Remember Choices</h2>
           <p style="color:var(--muted);font-size:0.86rem;">
-            Every suggestion cites the top matching features with real values and flags any missing fields.
-            <code>hide</code> and <code>dislike</code> feedback persists locally and filters future results.
+            Instead of a mystery list, every suggestion tells you the exact traits that matched.
+            Clicking <strong>Hide</strong> or <strong>Dislike</strong> removes that song from future results.
           </p>
         </div>
       </div>
@@ -281,6 +362,14 @@
 
   <script>
     let selectedSeedId = null;
+
+    const FEATURE_LABELS = {
+      tempo: "Speed (Tempo)",
+      energy: "Energy (Intensity)",
+      valence: "Mood (Valence)",
+      acousticness: "Acousticness",
+      duration_sec: "Song Length",
+    };
 
     function fmt(val, digits = 2) {
       return val === null || val === undefined ? "—" : Number(val).toFixed(digits);
@@ -293,15 +382,19 @@
       return data;
     }
 
-    async function loadCatalogMeta() {
-      const data = await fetchJSON("/api/catalog");
-      const r = data.report;
+    function renderReportPills(r) {
       document.getElementById("report-pills").innerHTML = `
-        <span class="pill ok">${r.accepted} accepted</span>
-        <span class="pill warn">${r.incomplete} incomplete</span>
-        <span class="pill">${r.duplicates_skipped} duplicates</span>
+        <span class="pill ok">${r.accepted} songs loaded</span>
+        <span class="pill warn">${r.incomplete} missing some traits</span>
+        <span class="pill">${r.duplicates_skipped} duplicates skipped</span>
         <span class="pill ${r.rejected.length ? 'bad' : ''}">${r.rejected.length} rejected</span>
       `;
+    }
+
+    async function loadCatalogMeta() {
+      const data = await fetchJSON("/api/catalog");
+      document.getElementById("catalog-name").textContent = data.catalog_path;
+      renderReportPills(data.report);
       const sel = document.getElementById("f-genre");
       const current = sel.value;
       sel.innerHTML = `<option value="">All genres</option>` +
@@ -324,13 +417,14 @@
         if (val) params.set(key, val);
       }
       const data = await fetchJSON(`/api/tracks?${params.toString()}`);
-      document.getElementById("track-count").textContent = `${data.tracks.length} track(s) shown`;
+      document.getElementById("track-count").textContent = `${data.tracks.length} song(s) found`;
       const list = document.getElementById("track-list");
       list.innerHTML = "";
 
-      if (!selectedSeedId && data.tracks.length > 0) {
+      const stillExists = data.tracks.some(t => t.track_id === selectedSeedId);
+      if (!stillExists) {
         const firstRankable = data.tracks.find(t => t.is_rankable);
-        if (firstRankable) selectedSeedId = firstRankable.track_id;
+        selectedSeedId = firstRankable ? firstRankable.track_id : null;
       }
 
       for (const t of data.tracks) {
@@ -339,10 +433,10 @@
         el.onclick = () => { selectedSeedId = t.track_id; loadTracks(); loadRecommendations(); };
         el.innerHTML = `
           <div class="track-title">${t.title}</div>
-          <div class="track-meta">${t.artist} · ${t.track_id}</div>
+          <div class="track-meta">${t.artist}</div>
           <div class="badges">
             ${t.genres.map(g => `<span class="badge">${g}</span>`).join("")}
-            ${t.is_complete ? "" : `<span class="badge incomplete">incomplete</span>`}
+            ${t.is_complete ? "" : `<span class="badge incomplete">some traits missing</span>`}
             ${t.feedback ? `<span class="badge ${t.feedback}">${t.feedback}</span>` : ""}
           </div>
         `;
@@ -363,24 +457,28 @@
     async function loadRecommendations() {
       const seedBox = document.getElementById("seed-box");
       const recList = document.getElementById("rec-list");
-      if (!selectedSeedId) return;
+      if (!selectedSeedId) {
+        seedBox.innerHTML = "Select a song with at least 2 audio traits on the left to see matches.";
+        recList.innerHTML = "";
+        return;
+      }
 
       try {
         const data = await fetchJSON(`/api/recommend?seed_id=${encodeURIComponent(selectedSeedId)}&top=5`);
         const s = data.seed;
         seedBox.innerHTML = `
-          <div><strong>Seed:</strong> ${s.title} — ${s.artist} <span style="color:var(--muted)">(${s.track_id})</span></div>
+          <div><strong>Selected Song:</strong> ${s.title} — ${s.artist}</div>
           <div class="stat-row">
-            <span>Tempo: ${fmt(s.tempo, 0)} BPM</span>
+            <span>Speed: ${fmt(s.tempo, 0)} BPM</span>
             <span>Energy: ${fmt(s.energy)}</span>
-            <span>Valence: ${fmt(s.valence)}</span>
+            <span>Mood: ${fmt(s.valence)}</span>
             <span>Acousticness: ${fmt(s.acousticness)}</span>
-            <span>Duration: ${fmt(s.duration_sec, 0)}s</span>
+            <span>Length: ${fmt(s.duration_sec, 0)}s</span>
           </div>
         `;
 
         if (data.recommendations.length === 0) {
-          recList.innerHTML = `<p style="color:var(--muted)">No eligible recommendations remain (try clearing hidden/disliked feedback).</p>`;
+          recList.innerHTML = `<p style="color:var(--muted)">No matching songs available. Try uploading more songs or clearing hidden items.</p>`;
           return;
         }
 
@@ -390,7 +488,7 @@
           const pct = Math.round(rec.score * 100);
           const bars = Object.entries(b.feature_closeness).map(([feat, val]) => `
             <div class="bar-item">
-              <div>${feat}: ${Math.round(val * 100)}%</div>
+              <div>${FEATURE_LABELS[feat] || feat}: ${Math.round(val * 100)}% similar</div>
               <div class="bar-track"><div class="bar-fill" style="width:${Math.round(val * 100)}%"></div></div>
             </div>
           `).join("");
@@ -400,11 +498,11 @@
               <div class="rec-head">
                 <div>
                   <strong>${i + 1}. ${t.title}</strong> — ${t.artist}
-                  <div class="track-meta">${t.track_id} · ${t.genres.join(", ") || "no genres"}</div>
+                  <div class="track-meta">${t.genres.join(", ") || "no genre listed"}</div>
                 </div>
-                <span class="score-pill">${pct}% match</span>
+                <span class="score-pill">${pct}% overall match</span>
               </div>
-              <div class="why">${rec.explanation}</div>
+              <div class="why"><strong>Why it matches:</strong> ${rec.explanation}</div>
               <div class="bars">${bars}</div>
               <div class="actions">
                 <button class="btn ${rec.feedback === 'like' ? 'active-like' : ''}" onclick="sendFeedback('${t.track_id}', 'like')">Like</button>
@@ -424,12 +522,12 @@
       try {
         const data = await fetchJSON("/api/eval?k=5");
         document.getElementById("eval-summary").innerHTML =
-          `Evaluated <strong>${data.seed_count}</strong> labelled seeds at <strong>k=${data.k}</strong>: ` +
-          `mean precision@${data.k} = <strong>${data.mean_precision_at_k.toFixed(4)}</strong>`;
+          `Tested <strong>${data.seed_count}</strong> sample songs (top ${data.k} matches each): ` +
+          `average accuracy = <strong>${Math.round(data.mean_precision_at_k * 100)}%</strong>`;
         document.getElementById("eval-rows").innerHTML = data.per_seed.map(row => `
           <tr>
             <td><code>${row.seed_id}</code></td>
-            <td>${row.precision_at_k.toFixed(4)}</td>
+            <td>${Math.round(row.precision_at_k * 100)}%</td>
             <td>${row.hits} / ${row.k}</td>
             <td><code>${row.recommended_ids.join(", ")}</code></td>
           </tr>
@@ -438,6 +536,42 @@
         document.getElementById("eval-summary").textContent = err.message;
       }
     }
+
+    document.getElementById("csv-upload").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const statusEl = document.getElementById("upload-status");
+      try {
+        const content = await file.text();
+        const res = await fetchJSON("/api/upload", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ filename: file.name, content }),
+        });
+        const r = res.report;
+        let msg = `Loaded <strong>${file.name}</strong>: ${r.accepted} song(s) accepted, ${r.incomplete} missing some traits, ${r.rejected.length} rejected.`;
+        if (r.rejected.length > 0) {
+          msg += `<br />Rejected rows: ` + r.rejected.map(err => `Row ${err.row_number} (${err.reason})`).join("; ");
+        }
+        statusEl.innerHTML = msg;
+        selectedSeedId = null;
+        await loadCatalogMeta();
+        await loadTracks();
+        await loadRecommendations();
+      } catch (err) {
+        statusEl.innerHTML = `<span style="color:var(--bad)">Upload failed: ${err.message}</span>`;
+      }
+      e.target.value = "";
+    });
+
+    document.getElementById("reset-catalog").addEventListener("click", async () => {
+      await fetchJSON("/api/reset", { method: "POST" });
+      document.getElementById("upload-status").textContent = "Switched back to the built-in sample catalog.";
+      selectedSeedId = null;
+      await loadCatalogMeta();
+      await loadTracks();
+      await loadRecommendations();
+    });
 
     document.querySelectorAll(".tab").forEach(btn => {
       btn.onclick = () => {

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import tempfile
 from functools import partial
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -19,6 +20,12 @@ from soundscope.similarity import recommend_similar
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 
+CSV_TEMPLATE = """title,artist,genres,tempo,energy,valence,acousticness,duration_sec
+Midnight Drive,Example Artist,synthwave; electronic,120,0.82,0.60,0.08,210
+Quiet Morning,Another Artist,acoustic; folk,78,0.25,0.48,0.90,195
+Optional Fields Example,Indie Demo,indie pop,105,0.65,,,180
+"""
+
 
 class AppState:
     """Mutable in-memory server state for catalog, feedback, and evaluation."""
@@ -29,12 +36,18 @@ class AppState:
         feedback_path: Path,
         ground_truth_path: Path | None = None,
     ) -> None:
+        self.default_catalog_path = catalog_path
         self.catalog_path = catalog_path
         self.feedback_store = FeedbackStore(feedback_path)
         self.ground_truth_path = ground_truth_path
-        tracks, report = load_catalog(catalog_path)
+        self.load_from_path(catalog_path)
+
+    def load_from_path(self, path: Path, display_name: str | None = None) -> None:
+        """Load or reload the active catalog from a CSV/JSON path."""
+        tracks, report = load_catalog(path)
+        self.catalog_path = Path(display_name) if display_name else path
         self.catalog = Catalog(tracks)
-        self.report: ValidationReport = report
+        self.report = report
 
 
 def _parse_float_param(params: dict[str, list[str]], key: str) -> float | None:
@@ -89,6 +102,19 @@ class SoundScopeHandler(BaseHTTPRequestHandler):
 
         if path in ("/", "/index.html"):
             self._send_html(STATIC_DIR / "index.html")
+            return
+
+        if path == "/api/template.csv":
+            body = CSV_TEMPLATE.encode("utf-8")
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", "text/csv; charset=utf-8")
+            self.send_header(
+                "Content-Disposition",
+                'attachment; filename="soundscope_template.csv"',
+            )
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
             return
 
         if path == "/api/catalog":
@@ -191,32 +217,79 @@ class SoundScopeHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         parsed = urlparse(self.path)
-        if parsed.path != "/api/feedback":
-            self._send_json({"error": "Not found"}, HTTPStatus.NOT_FOUND)
+        if parsed.path == "/api/feedback":
+            try:
+                body = self._read_json_body()
+                track_id = str(body.get("track_id", "")).strip()
+                status = body.get("status")
+                if not track_id:
+                    raise ValueError("track_id is required")
+                if status is None:
+                    self.state.feedback_store.clear(track_id)
+                else:
+                    self.state.feedback_store.record(track_id, status)
+            except (ValueError, json.JSONDecodeError) as exc:
+                self._send_json({"error": str(exc)}, HTTPStatus.BAD_REQUEST)
+                return
+
+            self._send_json(
+                {
+                    "ok": True,
+                    "track_id": track_id,
+                    "status": self.state.feedback_store.get(track_id),
+                    "feedback": self.state.feedback_store.all(),
+                }
+            )
             return
 
-        try:
-            body = self._read_json_body()
-            track_id = str(body.get("track_id", "")).strip()
-            status = body.get("status")
-            if not track_id:
-                raise ValueError("track_id is required")
-            if status is None:
-                self.state.feedback_store.clear(track_id)
-            else:
-                self.state.feedback_store.record(track_id, status)
-        except (ValueError, json.JSONDecodeError) as exc:
-            self._send_json({"error": str(exc)}, HTTPStatus.BAD_REQUEST)
+        if parsed.path == "/api/upload":
+            try:
+                body = self._read_json_body()
+                filename = str(body.get("filename", "catalog.csv")).strip() or "catalog.csv"
+                content = body.get("content")
+                if not isinstance(content, str) or not content.strip():
+                    raise ValueError("Uploaded file content is empty")
+                suffix = Path(filename).suffix.lower() or ".csv"
+                if suffix not in (".csv", ".json"):
+                    raise ValueError("Please upload a .csv or .json file")
+
+                with tempfile.NamedTemporaryFile(
+                    mode="w",
+                    suffix=suffix,
+                    encoding="utf-8",
+                    delete=False,
+                ) as tmp:
+                    tmp.write(content)
+                    tmp_path = Path(tmp.name)
+                try:
+                    self.state.load_from_path(tmp_path, display_name=filename)
+                finally:
+                    tmp_path.unlink(missing_ok=True)
+            except (ValueError, json.JSONDecodeError) as exc:
+                self._send_json({"error": str(exc)}, HTTPStatus.BAD_REQUEST)
+                return
+
+            self._send_json(
+                {
+                    "ok": True,
+                    "catalog_path": str(self.state.catalog_path),
+                    "report": self.state.report.model_dump(),
+                }
+            )
             return
 
-        self._send_json(
-            {
-                "ok": True,
-                "track_id": track_id,
-                "status": self.state.feedback_store.get(track_id),
-                "feedback": self.state.feedback_store.all(),
-            }
-        )
+        if parsed.path == "/api/reset":
+            self.state.load_from_path(self.state.default_catalog_path)
+            self._send_json(
+                {
+                    "ok": True,
+                    "catalog_path": str(self.state.catalog_path),
+                    "report": self.state.report.model_dump(),
+                }
+            )
+            return
+
+        self._send_json({"error": "Not found"}, HTTPStatus.NOT_FOUND)
 
 
 def create_server(

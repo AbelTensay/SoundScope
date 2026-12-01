@@ -68,6 +68,37 @@ def test_web_api_end_to_end(tmp_path: Path) -> None:
         ev = _request_json(f"{base}/api/eval?k=5")
         assert ev["seed_count"] == 5
         assert ev["mean_precision_at_k"] == 1.0
+
+        # 7. Downloadable CSV template
+        with urllib.request.urlopen(f"{base}/api/template.csv", timeout=5) as resp:
+            csv_text = resp.read().decode("utf-8")
+            assert "title,artist,genres,tempo,energy,valence,acousticness,duration_sec" in csv_text
+            assert "Midnight Drive" in csv_text
+
+        # 8. Upload custom CSV (1 valid, 1 incomplete, 1 rejected)
+        custom_csv = "\n".join(
+            [
+                "title,artist,genres,tempo,energy,valence,acousticness,duration_sec",
+                "My Song A,My Artist,indie,100,0.6,0.5,0.4,200",
+                "My Song B,My Artist,indie,102,0.62,,,205",
+                "Broken Row,My Artist,indie,100,2.5,0.5,0.4,200",
+            ]
+        )
+        up = _request_json(
+            f"{base}/api/upload",
+            method="POST",
+            payload={"filename": "my_music.csv", "content": custom_csv},
+        )
+        assert up["report"]["accepted"] == 2
+        assert up["report"]["incomplete"] == 1
+        assert len(up["report"]["rejected"]) == 1
+
+        uploaded_tracks = _request_json(f"{base}/api/tracks")
+        assert len(uploaded_tracks["tracks"]) == 2
+
+        # 9. Reset back to default sample catalog
+        reset = _request_json(f"{base}/api/reset", method="POST", payload={})
+        assert reset["report"]["accepted"] == 32
     finally:
         server.shutdown()
         server.server_close()
